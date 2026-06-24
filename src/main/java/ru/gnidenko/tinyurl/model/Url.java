@@ -11,7 +11,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.util.Date;
+import java.time.Instant;
 
 @Entity
 @Table(name = "urls")
@@ -21,7 +21,7 @@ import java.util.Date;
 @Setter
 public class Url {
     @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
     @Column(name = "source_url")
@@ -30,6 +30,6 @@ public class Url {
     private String shortUrl;
     @Column(name = "alias")
     private String alias;
-    @Column(name = "ttl")
-    private Date ttl;
+    @Column(name = "expire_date")
+    private Instant expiryDate;
 }
