@@ -12,6 +12,8 @@ import ru.gnidenko.tinyurl.dto.RequestDto;
 import ru.gnidenko.tinyurl.model.Url;
 import ru.gnidenko.tinyurl.repo.UrlRepository;
 
+import java.time.Instant;
+
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -32,6 +34,7 @@ class UrlControllerIntegrationTest extends AbstractContainerClass {
     private UrlRepository urlRepository;
 
     private final String baseUrl = "/api/v1/url";
+    private final String shortUrlPrefix = "http://localhost:8080/r/";
 
     @Test
     void createShortUrlSuccessfully() throws Exception {
@@ -48,7 +51,8 @@ class UrlControllerIntegrationTest extends AbstractContainerClass {
             .getContentAsString();
 
         String shortUrl = objectMapper.readTree(responseJson).get("shortUrl").asText();
-        Url saved = urlRepository.findByShortUrl(shortUrl).orElseThrow();
+        assertThat(shortUrl).startsWith(shortUrlPrefix);
+        Url saved = urlRepository.findByShortUrl(shortUrl.substring(shortUrlPrefix.length())).orElseThrow();
         assertThat(saved.getSourceUrl()).isEqualTo(request.url());
         assertThat(saved.getAlias()).isNull();
     }
@@ -62,7 +66,7 @@ class UrlControllerIntegrationTest extends AbstractContainerClass {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.shortUrl").value(alias))
+            .andExpect(jsonPath("$.shortUrl").value(shortUrlPrefix + alias))
             .andExpect(jsonPath("$.alias").value(alias));
 
         Url saved = urlRepository.findByAlias(alias).orElseThrow();
@@ -125,10 +129,25 @@ class UrlControllerIntegrationTest extends AbstractContainerClass {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.shortUrl").value(shortCode))
+            .andExpect(jsonPath("$.shortUrl").value(shortUrlPrefix + shortCode))
             .andExpect(jsonPath("$.alias").isEmpty());
 
         long count = urlRepository.count();
         assertThat(count).isEqualTo(1);
+    }
+
+    @Test
+    void createShortUrlWithTtlInPast() throws Exception {
+        RequestDto request = new RequestDto(
+            "https://example.com/past-ttl",
+            null,
+            Instant.now().minusSeconds(3600)
+        );
+
+        mockMvc.perform(post(baseUrl)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request)))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.ttl").exists());
     }
 }

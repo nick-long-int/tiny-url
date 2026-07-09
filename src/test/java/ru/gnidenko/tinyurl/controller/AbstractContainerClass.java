@@ -22,6 +22,7 @@ public abstract class AbstractContainerClass {
         registry.add("spring.datasource.username", postgreSQLContainer::getUsername);
         registry.add("spring.datasource.password", postgreSQLContainer::getPassword);
         registry.add("spring.jpa.hibernate.ddl-auto", () -> "none");
+        registry.add("prefix", () -> "http://localhost:8080/r/");
     }
 
 }

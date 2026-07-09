@@ -1,10 +1,12 @@
 package ru.gnidenko.tinyurl.service;
 
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 import ru.gnidenko.tinyurl.dto.RequestDto;
 import ru.gnidenko.tinyurl.dto.ResponseDto;
 import ru.gnidenko.tinyurl.exception.AliasAlreadyExistException;
@@ -35,8 +37,13 @@ class UrlServiceTest {
     private final String sourceUrl = "https://example.com/long-url";
     private final String shortCode = "abc123";
     private final String alias = "myalias";
+    private final String prefix = "http://localhost:8080/r/";
     private final Instant ttl = Instant.now().plusSeconds(3600);
 
+    @BeforeEach
+    void setUp() {
+        ReflectionTestUtils.setField(urlService, "prefix", prefix);
+    }
 
     @Test
     void createShortUrlWhenShortUrlExists() {
@@ -47,7 +54,7 @@ class UrlServiceTest {
 
         ResponseDto response = urlService.createShortUrl(request);
 
-        assertThat(response.shortUrl()).isEqualTo(shortCode);
+        assertThat(response.shortUrl()).isEqualTo(prefix + shortCode);
         assertThat(response.alias()).isNull();
         verify(repository, never()).save(any());
         verify(shortener, never()).shorten(any());
@@ -61,7 +68,7 @@ class UrlServiceTest {
 
         ResponseDto response = urlService.createShortUrl(request);
 
-        assertThat(response.shortUrl()).isEqualTo(shortCode);
+        assertThat(response.shortUrl()).isEqualTo(prefix + shortCode);
         assertThat(response.alias()).isNull();
 
         verify(repository).save(argThat(url ->
@@ -81,7 +88,7 @@ class UrlServiceTest {
 
         ResponseDto response = urlService.createShortUrl(request);
 
-        assertThat(response.shortUrl()).isEqualTo(alias);
+        assertThat(response.shortUrl()).isEqualTo(prefix + alias);
         assertThat(response.alias()).isEqualTo(alias);
 
         verify(repository).save(argThat(url ->
@@ -115,7 +122,7 @@ class UrlServiceTest {
 
         ResponseDto response = urlService.createShortUrl(request);
 
-        assertThat(response.shortUrl()).isEqualTo(shortCode);
+        assertThat(response.shortUrl()).isEqualTo(prefix + shortCode);
         assertThat(response.alias()).isNull();
         verify(repository).save(any());
         verify(shortener).shorten(sourceUrl);
@@ -138,5 +145,15 @@ class UrlServiceTest {
         assertThatThrownBy(() -> urlService.getSourceUrl("unknown"))
             .isInstanceOf(NotFoundException.class)
             .hasMessageContaining("unknown");
+    }
+
+    @Test
+    void getSourceUrlWhenExpired() {
+        Url url = new Url(1L, sourceUrl, shortCode, null, Instant.now().minusSeconds(60));
+        when(repository.findByShortUrl(shortCode)).thenReturn(Optional.of(url));
+
+        assertThatThrownBy(() -> urlService.getSourceUrl(shortCode))
+            .isInstanceOf(NotFoundException.class)
+            .hasMessageContaining(shortCode);
     }
 }

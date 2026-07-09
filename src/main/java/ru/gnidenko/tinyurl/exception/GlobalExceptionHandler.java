@@ -1,6 +1,6 @@
 package ru.gnidenko.tinyurl.exception;
 
-import org.apache.coyote.BadRequestException;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -12,6 +12,7 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 
+@Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
@@ -39,10 +40,11 @@ public class GlobalExceptionHandler {
         return errors;
     }
 
-    @ExceptionHandler(RuntimeException.class)
+    @ExceptionHandler(Exception.class)
     @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
-    public ExceptionDto handleRuntimeException(RuntimeException e) {
-        return new ExceptionDto(e.getMessage(), Instant.now(), HttpStatus.INTERNAL_SERVER_ERROR.value());
+    public ExceptionDto handleUnexpectedException(Exception e) {
+        log.error("Unexpected error", e);
+        return new ExceptionDto("Internal server error", Instant.now(), HttpStatus.INTERNAL_SERVER_ERROR.value());
     }
 
 }
