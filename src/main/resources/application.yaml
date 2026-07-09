@@ -16,5 +16,5 @@ spring:
 server:
   port: 8080
 
-prefix: http://localhost:8080/api/v1/url/
+prefix: http://localhost:8080/r/
 code-length: 7

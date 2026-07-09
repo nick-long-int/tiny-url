@@ -12,9 +12,9 @@ public class RedirectController {
 
     private final UrlService urlService;
 
-    @GetMapping("/{url}")
-    public String redirect(@PathVariable String url) {
-        String sourceUrl = urlService.getSourceUrl(url);
+    @GetMapping("/r/{code}")
+    public String redirect(@PathVariable String code) {
+        String sourceUrl = urlService.getSourceUrl(code);
         return "redirect:" + sourceUrl;
     }
 }
